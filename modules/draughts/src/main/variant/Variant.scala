@@ -70,13 +70,21 @@ abstract class Variant private[variant] (
     }(breakOut)
   }
 
+  /**
+   * Mid-sequence (ghosts on the board) this is the moving piece's own continuations,
+   * which is what clients ask for between the clicks of a multi-capture. Otherwise it
+   * must come from validMoves, where each variant states its capture rule -- `move`
+   * validates a submitted orig/dest against this list, and generating one piece's
+   * captures directly let a client take one man where another piece had to take three.
+   */
   def validMovesFrom(situation: Situation, pos: Pos, finalSquare: Boolean = false): List[Move] =
-    situation.actorAt(pos) match {
+    if (situation.ghosts != 0) situation.actorAt(pos) match {
       case Some(actor) =>
         if (situation.hasCaptures) actor.getCaptures(finalSquare)
         else actor.noncaptures
       case _ => Nil
     }
+    else (if (finalSquare) situation.validMovesFinal else situation.validMoves).getOrElse(pos, Nil)
 
   def validMoves(actor: Actor): List[Move] = {
     val captures = actor.captures
